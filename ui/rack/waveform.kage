@@ -1,0 +1,39 @@
+//kage:unit pixels
+package main
+
+var Samples [512]float
+var Time float
+
+func Fragment(dstPos vec4, src0Pos vec2, color vec4) vec4 {
+	pos := src0Pos - imageSrc0Origin()
+	uv := pos / imageSrc0Size()
+
+	// Map horizontal pixel X to a fractional sample index and interpolate so
+	// the trace stays continuous even when the window is wider than 512 px.
+	idx := clamp(uv.x*511.0, 0.0, 511.0)
+	i0 := int(floor(idx))
+	i1 := min(i0+1, 511)
+	frac := idx - floor(idx)
+	sampleVal := Samples[i0]*(1.0-frac) + Samples[i1]*frac
+
+	// Convert sample (-1..1) to vertical screen position (centered at 0.5).
+	waveY := 0.5 - sampleVal*0.38
+	dist := abs(uv.y - waveY)
+
+	// Exponential phosphor glow around the waveform trace.
+	glow := exp(-dist*90.0)
+	core := 1.0 - smoothstep(0.0, 0.010, dist)
+
+	// Subtle CRT scanlines and graticule.
+	scanline := 0.92 + 0.08*sin(pos.y*1.5+Time*2.0)
+	gridX := smoothstep(0.985, 1.0, cos(uv.x*3.14159*16.0))
+	gridY := smoothstep(0.985, 1.0, cos(uv.y*3.14159*8.0))
+	center := (1.0 - smoothstep(0.0, 0.012, abs(uv.y-0.5))) * 0.25
+	bg := vec3(0.03, 0.05, 0.04) + vec3(0.04, 0.12, 0.08)*max(max(gridX, gridY), center)
+
+	// Classic P31 green phosphor.
+	phosphor := vec3(0.15, 0.95, 0.45)*glow + vec3(0.70, 1.0, 0.85)*core
+	finalColor := (bg + phosphor) * scanline
+
+	return vec4(finalColor, 1.0)
+}

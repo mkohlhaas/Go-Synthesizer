@@ -1,0 +1,56 @@
+//kage:unit pixels
+package main
+
+var Left [256]float
+var Right [256]float
+
+// Shortest distance from point p to line segment ab.
+func sdSegment(p, a, b vec2) float {
+	pa := p - a
+	ba := b - a
+	h := clamp(dot(pa, ba)/max(dot(ba, ba), 0.00001), 0.0, 1.0)
+	return length(pa - ba*h)
+}
+
+// Rotate (L, R) by 45 degrees into classic studio goniometer coordinates.
+func toGoniometer(l, r float) vec2 {
+	side := (l - r) * 0.7071 // horizontal axis = stereo width (L - R)
+	mid := (l + r) * 0.7071  // vertical axis = mono sum (L + R)
+	return vec2(side, -mid)  // flip Y for screen coordinates
+}
+
+func Fragment(dstPos vec4, src0Pos vec2, color vec4) vec4 {
+	// Normalize coordinates centered at (0, 0) with aspect-ratio correction.
+	pos := src0Pos - imageSrc0Origin()
+	uv := (pos/imageSrc0Size())*2.0 - 1.0
+	aspect := imageSrc0Size().x / imageSrc0Size().y
+	uv.x *= aspect
+
+	// Draw subtle studio goniometer graticule (circle + L/R 45-degree axes).
+	r := length(uv)
+	ring := 1.0 - smoothstep(0.0, 0.015, abs(r-0.85))
+	diag1 := (1.0 - smoothstep(0.0, 0.01, abs(uv.x-uv.y))) * step(r, 0.85)
+	diag2 := (1.0 - smoothstep(0.0, 0.01, abs(uv.x+uv.y))) * step(r, 0.85)
+	bg := vec3(0.03, 0.04, 0.05) + vec3(0.05, 0.14, 0.12)*max(ring, max(diag1, diag2)*0.5)
+
+	// Accumulate phosphor glow across all 255 stereo vector segments.
+	intensity := 0.0
+	prev := toGoniometer(Left[0], Right[0]) * 0.85
+
+	for i := 1; i < 256; i++ {
+		curr := toGoniometer(Left[i], Right[i]) * 0.85
+		d := sdSegment(uv, prev, curr)
+
+		// Newer samples glow brighter; older samples decay like phosphor.
+		age := float(i) / 256.0
+		beam := exp(-d*65.0) * (0.25 + 0.75*age)
+		intensity += beam
+		prev = curr
+	}
+
+	// Clamp accumulated energy and map to cyan-emerald CRT phosphor.
+	intensity = min(intensity*0.35, 1.5)
+	beamColor := vec3(0.10, 0.85, 0.75)*intensity + vec3(0.75, 1.0, 0.95)*smoothstep(0.7, 1.4, intensity)
+
+	return vec4(bg+beamColor, 1.0)
+}

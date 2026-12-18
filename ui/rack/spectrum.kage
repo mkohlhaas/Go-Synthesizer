@@ -1,0 +1,43 @@
+//kage:unit pixels
+package main
+
+var Bands [64]float
+
+func Fragment(dstPos vec4, src0Pos vec2, color vec4) vec4 {
+	pos := src0Pos - imageSrc0Origin()
+	uv := pos / imageSrc0Size()
+	// Flip Y so 0.0 is at the bottom of the screen and 1.0 at the top.
+	y := 1.0 - uv.y
+
+	// Divide horizontal space into 64 discrete columns with small gaps.
+	colFloat := uv.x * 64.0
+	bandIdx := int(clamp(floor(colFloat), 0.0, 63.0))
+	inBarX := fract(colFloat)
+	barMask := step(0.14, inBarX) * step(inBarX, 0.86)
+
+	level := Bands[bandIdx]
+
+	// Segmented LED bricks (32 vertical segments).
+	segY := fract(y * 32.0)
+	segMask := step(0.18, segY) * step(segY, 0.88)
+
+	// Active bar fill vs. dim unlit LED segments.
+	lit := step(y, level) * barMask * segMask
+	unlit := barMask * segMask * 0.08
+
+	// Bright peak cap line right at the top of the active level.
+	peakCap := (1.0 - smoothstep(0.0, 0.018, abs(y-level))) * barMask
+
+	// Classic studio hardware gradient: green -> yellow/amber -> red.
+	lowCol := vec3(0.12, 0.88, 0.45)
+	midCol := vec3(0.95, 0.78, 0.15)
+	highCol := vec3(0.95, 0.25, 0.25)
+
+	grad := mix(lowCol, midCol, smoothstep(0.35, 0.72, y))
+	grad = mix(grad, highCol, smoothstep(0.72, 0.95, y))
+
+	bg := vec3(0.03, 0.04, 0.05)
+	finalColor := bg + grad*(lit+unlit) + vec3(0.9, 1.0, 0.95)*peakCap
+
+	return vec4(finalColor, 1.0)
+}
