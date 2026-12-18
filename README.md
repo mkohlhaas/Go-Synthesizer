@@ -23,24 +23,24 @@ integration.
 
 ```bash
 go test -race ./...
-go build -o synth ./cmd/synth
+go build -o bin/synth ./cmd/synth
 ```
 
 ### Headless
 
 ```bash
-./synth -list
-./synth -patch acid -mermaid
-./synth -patch acid -wav acid.wav -dur 8
-./synth -patch acid -save acid.json
-./synth -load acid.json -play -dur 10
+./bin/synth -list
+./bin/synth -patch acid -mermaid
+./bin/synth -patch acid -wav acid.wav -dur 8
+./bin/synth -patch acid -save acid.json
+./bin/synth -load acid.json -play -dur 10
 ```
 
 ### Native GUI (Ebitengine + Kage scopes)
 
 ```bash
-./synth -gui -patch acid
-./synth -gui -load acid.json
+./bin/synth -gui -patch acid
+./bin/synth -gui -load acid.json
 ```
 
 - Left-drag a module header to move it; drag a knob vertically to change it.
@@ -52,7 +52,7 @@ go build -o synth ./cmd/synth
 ### Browser UI
 
 ```bash
-./synth -web :8080 -patch acid
+./bin/synth -web :8080 -patch acid
 # open http://localhost:8080
 ```
 
@@ -62,7 +62,7 @@ file used by Save/Load defaults to `patch_preset.json` (`-preset` to change).
 ### Terminal controller
 
 ```bash
-./synth -term -patch acid
+./bin/synth -term -patch acid
 ```
 
 Keys: `1` saw, `2` pulse, `3` wavefolded triangle, `d` toggle stereo delay,
@@ -72,9 +72,9 @@ Keys: `1` saw, `2` pulse, `3` wavefolded triangle, `d` toggle stereo delay,
 ### MIDI and Strudel.cc
 
 ```bash
-./synth -play -patch pad -midi                 # first available MIDI input
-./synth -play -patch pluck -midi -midi-clock   # + MIDI clock (0xF8) sync
-./synth -web :8080 -patch acid -midi           # hardware MIDI + browser UI
+./bin/synth -play -patch pad -midi                 # first available MIDI input
+./bin/synth -play -patch pluck -midi -midi-clock   # + MIDI clock (0xF8) sync
+./bin/synth -web :8080 -patch acid -midi           # hardware MIDI + browser UI
 ```
 
 Standard MIDI map (`ui/midi.BindPatchDefaults`):
